@@ -44,3 +44,5 @@ export type {
 } from './ReportFeedback/api';
 export {default as WritingAssistant} from './WritingAssistant/WritingAssistant';
 export {default as renderAIAssistantTrigger} from './renderAIAssistantTrigger';
+export {default as postDraftInsight} from './utils/postDraftInsight';
+export {RequestTooLargeError} from './utils/throwIfRequestTooLarge';
