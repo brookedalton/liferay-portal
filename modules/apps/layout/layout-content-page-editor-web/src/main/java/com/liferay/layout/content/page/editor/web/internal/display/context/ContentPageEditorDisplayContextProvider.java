@@ -18,6 +18,7 @@ import com.liferay.layout.content.page.editor.sidebar.panel.ContentPageEditorSid
 import com.liferay.layout.content.page.editor.web.internal.configuration.PageEditorConfiguration;
 import com.liferay.layout.content.page.editor.web.internal.manager.FragmentCollectionManager;
 import com.liferay.layout.content.page.editor.web.internal.manager.FragmentEntryLinkManager;
+import com.liferay.layout.content.page.editor.web.internal.sidebar.panel.AEOAndSEOCrawlerContentPageEditorSidebarPanel;
 import com.liferay.layout.content.page.editor.web.internal.sidebar.panel.BrowserContentPageEditorSidebarPanel;
 import com.liferay.layout.content.page.editor.web.internal.sidebar.panel.CommentsContentPageEditorSidebarPanel;
 import com.liferay.layout.content.page.editor.web.internal.sidebar.panel.FragmentsContentPageEditorSidebarPanel;
@@ -186,7 +187,10 @@ public class ContentPageEditorDisplayContextProvider {
 			new MappingContentPageEditorSidebarPanel(
 				_language, _layoutLocalService, _layoutPermission),
 			new CommentsContentPageEditorSidebarPanel(
-				_language, _layoutLocalService, _layoutPermission));
+				_language, _layoutLocalService, _layoutPermission),
+			new AEOAndSEOCrawlerContentPageEditorSidebarPanel(
+				_language, _layoutPermission,
+				_layoutContentModelResourcePermission));
 
 		modified(properties);
 	}

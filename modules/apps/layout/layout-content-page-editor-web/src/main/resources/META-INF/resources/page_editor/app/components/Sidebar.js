@@ -11,6 +11,7 @@ import {useId, useSessionState} from 'frontend-js-components-web';
 import {sub} from 'frontend-js-web';
 import React, {useRef} from 'react';
 
+import AEOAndSEOCrawlerSidebar from '../../plugins/aeo_and_seo_crawler/components/AEOAndSEOCrawlerSidebar';
 import BrowserSidebar from '../../plugins/browser/components/BrowserSidebar';
 import CommentsSidebar from '../../plugins/comments/components/CommentsSidebar';
 import FragmentsSidebar from '../../plugins/fragments_and_widgets/components/FragmentsSidebar';
@@ -345,6 +346,7 @@ export default function Sidebar() {
 }
 
 const PANEL_COMPONENTS = {
+	aeo_and_seo_crawler: AEOAndSEOCrawlerSidebar,
 	browser: BrowserSidebar,
 	comments: CommentsSidebar,
 	fragments_and_widgets: FragmentsSidebar,
