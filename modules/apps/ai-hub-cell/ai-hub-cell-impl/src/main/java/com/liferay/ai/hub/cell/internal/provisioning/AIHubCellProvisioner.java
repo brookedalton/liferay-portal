@@ -266,7 +266,8 @@ public class AIHubCellProvisioner {
 			Collections.addAll(
 				missingScopeAliases, "Liferay.AI.Hub.REST.everything",
 				"Liferay.AI.Hub.REST.everything.read",
-				"Liferay.AI.Hub.REST.everything.write");
+				"Liferay.AI.Hub.REST.everything.write",
+				"Liferay.SEO.Studio.REST.everything");
 		}
 
 		missingScopeAliases.removeAll(scopeAliases);
