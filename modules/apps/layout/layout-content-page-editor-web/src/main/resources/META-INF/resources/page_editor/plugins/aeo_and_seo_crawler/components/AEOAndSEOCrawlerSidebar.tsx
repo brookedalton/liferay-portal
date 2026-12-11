@@ -13,17 +13,12 @@ import {
 import {fetch, sub} from 'frontend-js-web';
 import React, {useState} from 'react';
 
-import {EDITABLE_FRAGMENT_ENTRY_PROCESSOR} from '../../../app/config/constants/editableFragmentEntryProcessor';
 import {ITEM_ACTIVATION_ORIGINS} from '../../../app/config/constants/itemActivationOrigins';
 import {ITEM_TYPES} from '../../../app/config/constants/itemTypes';
 import {config} from '../../../app/config/index';
 import {useSelectItem} from '../../../app/contexts/ControlsContext';
 import {useSelector} from '../../../app/contexts/StoreContext';
 import selectLanguageId from '../../../app/selectors/selectLanguageId';
-import isMappedToCollection from '../../../app/utils/editable_value/isMappedToCollection';
-import isMappedToInfoItem from '../../../app/utils/editable_value/isMappedToInfoItem';
-import isMappedToLayout from '../../../app/utils/editable_value/isMappedToLayout';
-import isMappedToStructure from '../../../app/utils/editable_value/isMappedToStructure';
 import {isFragment} from '../../../app/utils/isFragment';
 import SidebarPanelHeader from '../../../common/components/SidebarPanelHeader';
 
@@ -31,6 +26,25 @@ interface CrawlerInsight {
 	classification: string;
 	externalReferenceCode: string;
 	pageURLs: string[];
+}
+
+interface FragmentEditableElement {
+	fragmentEditableElementValue: object;
+	id: string;
+}
+
+interface PageElement {
+	externalReferenceCode: string;
+	pageElementDefinition?: {
+		fragmentInstance?: {
+			fragmentEditableElements?: FragmentEditableElement[];
+		};
+	};
+	pageElements?: PageElement[];
+}
+
+interface PageSpecification {
+	pageExperiences: {pageElements?: PageElement[]}[];
 }
 
 interface Instance {
@@ -54,44 +68,69 @@ interface DraftInsightData {
 	results: Result[];
 }
 
+function isMapped(value: unknown): boolean {
+	if (!value || typeof value !== 'object') {
+		return false;
+	}
+
+	if ((value as {type?: string}).type === 'Mapped') {
+		return true;
+	}
+
+	return Object.values(value).some(isMapped);
+}
+
+async function getItemIds() {
+	const response = await fetch(
+		`${window.location.origin}/o/headless-admin-site/v1.0/sites/${config.siteExternalReferenceCode}/page-specifications/${config.layoutExternalReferenceCode}`
+	);
+
+	if (!response.ok) {
+		throw new Error(
+			`Unable to get the draft page specification: ${response.status}`
+		);
+	}
+
+	const pageSpecification: PageSpecification = await response.json();
+
+	const mappedItemIds: string[] = [];
+	const pageItemIds: string[] = [];
+
+	const addItemIds = (pageElement: PageElement) => {
+		pageItemIds.push(pageElement.externalReferenceCode);
+
+		pageElement.pageElementDefinition?.fragmentInstance?.fragmentEditableElements?.forEach(
+			(fragmentEditableElement) => {
+				if (
+					isMapped(
+						fragmentEditableElement.fragmentEditableElementValue
+					)
+				) {
+					mappedItemIds.push(
+						`${pageElement.externalReferenceCode}:${fragmentEditableElement.id}`
+					);
+				}
+			}
+		);
+
+		pageElement.pageElements?.forEach(addItemIds);
+	};
+
+	pageSpecification.pageExperiences.forEach((pageExperience) =>
+		pageExperience.pageElements?.forEach(addItemIds)
+	);
+
+	return {mappedItemIds, pageItemIds};
+}
+
 export default function AEOAndSEOCrawlerSidebar() {
 	const [data, setData] = useState<DraftInsightData | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
 
-	const fragmentEntryLinks = useSelector((state) => state.fragmentEntryLinks);
 	const languageId = useSelector(selectLanguageId);
 	const layoutData = useSelector((state) => state.layoutData);
 	const selectItem = useSelectItem();
-
-	const getMappedItemIds = () => {
-		const mappedItemIds: string[] = [];
-
-		Object.values(layoutData.items).forEach((item) => {
-			if (!isFragment(item)) {
-				return;
-			}
-
-			const editableValues =
-				fragmentEntryLinks[item.config.fragmentEntryLinkId]
-					?.editableValues?.[EDITABLE_FRAGMENT_ENTRY_PROCESSOR] || {};
-
-			Object.entries(editableValues).forEach(
-				([editableId, editableValue]) => {
-					if (
-						isMappedToCollection(editableValue) ||
-						isMappedToInfoItem(editableValue) ||
-						isMappedToLayout(editableValue) ||
-						isMappedToStructure(editableValue)
-					) {
-						mappedItemIds.push(`${item.itemId}:${editableId}`);
-					}
-				}
-			);
-		});
-
-		return mappedItemIds;
-	};
 
 	const scan = async () => {
 		setData(null);
@@ -114,13 +153,16 @@ export default function AEOAndSEOCrawlerSidebar() {
 
 			const html = await previewResponse.text();
 
+			const {mappedItemIds, pageItemIds} = await getItemIds();
+
 			previewURL.search = '';
 
 			setData(
 				await postDraftInsight<DraftInsightData>({
 					html,
 					languageId,
-					mappedItemIds: getMappedItemIds(),
+					mappedItemIds,
+					pageItemIds,
 					url: previewURL.toString(),
 				})
 			);

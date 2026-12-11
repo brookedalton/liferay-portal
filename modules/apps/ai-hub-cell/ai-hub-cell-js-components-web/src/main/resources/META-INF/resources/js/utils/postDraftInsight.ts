@@ -12,11 +12,13 @@ export default async function postDraftInsight<T>({
 	html,
 	languageId,
 	mappedItemIds,
+	pageItemIds,
 	url,
 }: {
 	html: string;
 	languageId: string;
 	mappedItemIds: string[];
+	pageItemIds: string[];
 	url: string;
 }): Promise<T> {
 	const authorizationToken = await postAuthorizationToken();
@@ -28,7 +30,13 @@ export default async function postDraftInsight<T>({
 	const response = await fetch(
 		`${authorizationToken.serviceURL}/o/seo-studio/v1.0/draft-insights`,
 		{
-			body: JSON.stringify({html, languageId, mappedItemIds, url}),
+			body: JSON.stringify({
+				html,
+				languageId,
+				mappedItemIds,
+				pageItemIds,
+				url,
+			}),
 			headers: new Headers({
 				'Accept': 'application/json',
 				'Authorization': `Bearer ${authorizationToken.accessToken}`,

@@ -31,6 +31,8 @@ jest.mock(
 		config: {
 			getIframeContentURL:
 				'/web/guest/trail-gear?p_l_mode=preview&disableCommonStyles=true',
+			layoutExternalReferenceCode: 'TRAIL-GEAR-DRAFT',
+			siteExternalReferenceCode: 'OUTFITTERS',
 		},
 	})
 );
@@ -49,6 +51,51 @@ jest.mock(
 const DRAFT_HTML =
 	'<div id="main-content" class="layout-content"><h2>Why Us?</h2></div>';
 
+const PAGE_SPECIFICATION = {
+	pageExperiences: [
+		{
+			pageElements: [
+				{
+					externalReferenceCode: 'item-0',
+					pageElements: [
+						{
+							externalReferenceCode: 'item-1',
+							pageElementDefinition: {
+								fragmentInstance: {
+									fragmentEditableElements: [
+										{
+											fragmentEditableElementValue: {
+												fragmentLinkTextValue: {
+													textFragmentValue: {
+														type: 'Fragment',
+													},
+												},
+												type: 'Text',
+											},
+											id: 'body',
+										},
+										{
+											fragmentEditableElementValue: {
+												fragmentLinkTextValue: {
+													textFragmentValue: {
+														type: 'Mapped',
+													},
+												},
+												type: 'Text',
+											},
+											id: 'title',
+										},
+									],
+								},
+							},
+						},
+					],
+				},
+			],
+		},
+	],
+};
+
 const mockFetch = fetch as jest.Mock;
 const mockPostDraftInsight = postDraftInsight as jest.Mock;
 
@@ -58,21 +105,6 @@ function renderSidebar() {
 			dispatch={() => {}}
 			getState={() =>
 				({
-					fragmentEntryLinks: {
-						101: {
-							editableValues: {
-								'com.liferay.fragment.entry.processor.editable.EditableFragmentEntryProcessor':
-									{
-										body: {en_US: 'Waterproof boots.'},
-										title: {
-											classNameId: '1',
-											classPK: '2',
-											fieldId: 'title',
-										},
-									},
-							},
-						},
-					},
 					languageId: 'en_US',
 					layoutData: {
 						items: {
@@ -93,10 +125,19 @@ function renderSidebar() {
 
 describe('AEOAndSEOCrawlerSidebar', () => {
 	beforeEach(() => {
-		mockFetch.mockResolvedValue({
-			ok: true,
-			text: () => Promise.resolve(DRAFT_HTML),
-		});
+		mockFetch.mockImplementation((url: string) =>
+			Promise.resolve(
+				url.includes('/page-specifications/')
+					? {
+							json: () => Promise.resolve(PAGE_SPECIFICATION),
+							ok: true,
+						}
+					: {
+							ok: true,
+							text: () => Promise.resolve(DRAFT_HTML),
+						}
+			)
+		);
 	});
 
 	afterEach(() => {
@@ -105,7 +146,7 @@ describe('AEOAndSEOCrawlerSidebar', () => {
 		(useSelectItem() as jest.Mock).mockReset();
 	});
 
-	it('sends the draft preview render and the mapped editables', async () => {
+	it('sends the draft preview render and the item IDs of its page specification', async () => {
 		mockPostDraftInsight.mockResolvedValueOnce({
 			crawlerInsights: [],
 			durations: {agent: 2, crawler: 1},
@@ -119,10 +160,14 @@ describe('AEOAndSEOCrawlerSidebar', () => {
 		expect(mockFetch).toHaveBeenCalledWith(
 			'http://localhost/web/guest/trail-gear?p_l_mode=preview&disableCommonStyles=true'
 		);
+		expect(mockFetch).toHaveBeenCalledWith(
+			'http://localhost/o/headless-admin-site/v1.0/sites/OUTFITTERS/page-specifications/TRAIL-GEAR-DRAFT'
+		);
 		expect(mockPostDraftInsight).toHaveBeenCalledWith({
 			html: DRAFT_HTML,
 			languageId: 'en_US',
 			mappedItemIds: ['item-1:title'],
+			pageItemIds: ['item-0', 'item-1'],
 			url: 'http://localhost/web/guest/trail-gear',
 		});
 	});
